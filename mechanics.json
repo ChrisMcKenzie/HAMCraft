@@ -1,0 +1,257 @@
+{
+ "version": 1,
+ "values": [
+  {
+   "name": "Repeater shift 2 m",
+   "group": "Band plan",
+   "value": 0.6,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na +2722"
+  },
+  {
+   "name": "Repeater shift 70 cm",
+   "group": "Band plan",
+   "value": 5,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na +3656"
+  },
+  {
+   "name": "Repeater shift 1.25 m",
+   "group": "Band plan",
+   "value": 1.6,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na +3206"
+  },
+  {
+   "name": "Repeater shift 6 m",
+   "group": "Band plan",
+   "value": 0.5,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na +1934"
+  },
+  {
+   "name": "Repeater shift 10 m",
+   "group": "Band plan",
+   "value": 0.89,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na +1350"
+  },
+  {
+   "name": "Repeater shift 33 cm",
+   "group": "Band plan",
+   "value": 25,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na +4146"
+  },
+  {
+   "name": "GMRS repeater offset",
+   "group": "Band plan",
+   "value": 5,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na +3776"
+  },
+  {
+   "name": "Listing kept for",
+   "group": "Repeaters",
+   "value": 30,
+   "unit": "days",
+   "source": "chirpwx @ file offset 0x410bce: sources/repeaterbook RepeaterBook.get_data (110)"
+  },
+  {
+   "name": "Earth radius",
+   "group": "Repeaters",
+   "value": 6371,
+   "unit": "km",
+   "source": "chirpwx @ file offset 0x410bce: sources/repeaterbook distance (62)"
+  },
+  {
+   "name": "Split when further apart than",
+   "group": "Repeaters",
+   "value": 70,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0xd2f55: chirp_common split_to_offset"
+  },
+  {
+   "name": "Cable speed",
+   "group": "Radio cable",
+   "value": 9600,
+   "unit": "baud",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r BaofengUV5R (794)"
+  },
+  {
+   "name": "Read timeout",
+   "group": "Radio cable",
+   "value": 1,
+   "unit": "s",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r _do_ident (384)"
+  },
+  {
+   "name": "Gap between greeting bytes",
+   "group": "Radio cable",
+   "value": 0.01,
+   "unit": "s",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r _do_ident (382)"
+  },
+  {
+   "name": "Wait after failed greeting",
+   "group": "Radio cable",
+   "value": 2,
+   "unit": "s",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r _ident_radio (530)"
+  },
+  {
+   "name": "Wait after each block",
+   "group": "Radio cable",
+   "value": 0.05,
+   "unit": "s",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r _read_block (445), _send_block (605)"
+  },
+  {
+   "name": "Read block size",
+   "group": "Radio cable",
+   "value": 64,
+   "unit": "bytes",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r _do_download (561)"
+  },
+  {
+   "name": "Send block size",
+   "group": "Radio cable",
+   "value": 16,
+   "unit": "bytes",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r _do_upload (615)"
+  },
+  {
+   "name": "Radio image size",
+   "group": "Radio cable",
+   "value": 6472,
+   "unit": "bytes",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r _do_download (561)"
+  },
+  {
+   "name": "Channels",
+   "group": "Channel layout",
+   "value": 128,
+   "unit": "",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r get_features (849)"
+  },
+  {
+   "name": "Name length",
+   "group": "Channel layout",
+   "value": 7,
+   "unit": "characters",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r get_features (849)"
+  },
+  {
+   "name": "Record size",
+   "group": "Channel layout",
+   "value": 16,
+   "unit": "bytes",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r MEM_FORMAT"
+  },
+  {
+   "name": "Reversed code offset",
+   "group": "Channel layout",
+   "value": 105,
+   "unit": "",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r get_memory (931)"
+  },
+  {
+   "name": "High power, two-level",
+   "group": "Models",
+   "value": 4,
+   "unit": "W",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r module"
+  },
+  {
+   "name": "High power, three-level",
+   "group": "Models",
+   "value": 8,
+   "unit": "W",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r module"
+  },
+  {
+   "name": "Medium power",
+   "group": "Models",
+   "value": 4,
+   "unit": "W",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r module"
+  },
+  {
+   "name": "Low power",
+   "group": "Models",
+   "value": 1,
+   "unit": "W",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r module"
+  },
+  {
+   "name": "First-generation firmware is below",
+   "group": "Models",
+   "value": 291,
+   "unit": "",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r BaofengUV5R._is_orig (1172; +130)"
+  },
+  {
+   "name": "220 MHz version mark",
+   "group": "Models",
+   "value": 2,
+   "unit": "",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r BaofengUV5R.get_features (849; +520), _upper_band_from_data (351)"
+  },
+  {
+   "name": "220 MHz version upper band starts",
+   "group": "Models",
+   "value": 220,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0x39862b: drivers/uv5r BaofengUV5R (_220_range)"
+  },
+  {
+   "name": "High power as compared",
+   "group": "Models",
+   "value": 7.9,
+   "unit": "W",
+   "source": "chirpwx @ file offset 0x3ecfda: import_logic find_closest_power (87), chirp_common PowerLevel.__int__ (190)"
+  },
+  {
+   "name": "Largest + or - shift",
+   "group": "Band plan",
+   "value": 70,
+   "unit": "MHz",
+   "source": "chirpwx @ file offset 0x43e199: wxui/memedit ChirpMemEdit._resolve_duplex (1900)"
+  },
+  {
+   "name": "Step, 144.9-145.1 MHz",
+   "group": "Band plan",
+   "value": 10,
+   "unit": "kHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na (129; +2490)"
+  },
+  {
+   "name": "Step, 33 cm repeaters",
+   "group": "Band plan",
+   "value": 12.5,
+   "unit": "kHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na (200; +4146)"
+  },
+  {
+   "name": "Step, 23 cm repeaters",
+   "group": "Band plan",
+   "value": 25,
+   "unit": "kHz",
+   "source": "chirpwx @ file offset 0xcb2d1: bandplan_na (223; +4672)"
+  },
+  {
+   "name": "Cable read timeout, other radios",
+   "group": "Radio cable",
+   "value": 0.25,
+   "unit": "s",
+   "source": "chirpwx @ file offset 0x41f05f: wxui/clone open_serial (210)"
+  },
+  {
+   "name": "Cable write timeout, other radios",
+   "group": "Radio cable",
+   "value": 2,
+   "unit": "s",
+   "source": "chirpwx @ file offset 0x41f05f: wxui/clone open_serial (210)"
+  }
+ ]
+}

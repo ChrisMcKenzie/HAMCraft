@@ -1,0 +1,5 @@
+/target
+.DS_Store
+/shots/*
+!/shots/light-channels.png
+!/shots/dark-finder.png
