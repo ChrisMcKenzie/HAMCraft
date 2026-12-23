@@ -55,6 +55,8 @@ pub enum JobMsg {
     ReadDone(Result<radio::ReadResult, String>),
     WriteDone(Result<radio::WriteResult, String>),
     Radios(Result<Vec<radio::engine::Entry>, String>),
+    Fetching(f32, String),
+    Fetched(Result<PathBuf, String>),
     Ask { title: String, text: String, reply: Sender<bool> },
 }
 
@@ -235,6 +237,8 @@ impl App {
                     self.on_read_done(ctx, res);
                 }
                 JobMsg::Radios(res) => self.on_radios(res),
+                JobMsg::Fetching(part, text) => self.picker.fetching(part, text),
+                JobMsg::Fetched(res) => self.on_fetched(ctx, res),
                 JobMsg::Ask { title, text, reply } => {
                     if self.shot.is_some() {
                         let _ = reply.send(true); // practice only: nobody is there
@@ -432,6 +436,10 @@ impl App {
                 }
                 "read" => self.start_read(ctx),
                 "choose" => self.picker.show(),
+                "fetching" => {
+                    self.picker.show();
+                    self.picker.fetching(0.4, "Getting Python, 11 of 27 MB".into());
+                }
                 "ask" => {
                     let (reply, _) = std::sync::mpsc::channel();
                     let text = "Switch the radio off and on again. Check that the cable is still firmly in place.";

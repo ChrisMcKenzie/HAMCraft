@@ -3,7 +3,7 @@
 //! Options:
 //!   --screenshot <file.png>   draw about 120 frames, save the window as a PNG, exit
 //!   --page finder|channels|radio   which step to open on
-//!   --run search|add|read|send|choose|ask   with --screenshot: do or show that first (practice radio only)
+//!   --run search|add|read|send|choose|fetching|ask   with --screenshot: do or show that first (practice radio only)
 //!   --radio <name>            choose this radio, as named in the picker
 //!   --look auto|light|dark    colours for this run
 //!   --engine <folder> <data>  internal: become the helper that runs the original app's radio drivers

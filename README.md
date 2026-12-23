@@ -14,7 +14,7 @@ Find the repeaters around you, build a channel list, and program your radio.
 - Light and dark, or following the computer
 
 ## Radios
-The Baofeng UV-5R, BF-F8HP, UV-82 and UV-82HP are built in. The other radios, 587 names in all, need the free [CHIRP](https://chirpmyradio.com) app installed on the same Mac: HAMCraft runs the drivers inside it and changes nothing in it.
+The Baofeng UV-5R, BF-F8HP, UV-82 and UV-82HP are built in. The other radios, about 590 names in all, use the drivers from the free, open-source [CHIRP](https://chirpmyradio.com) project. CHIRP does not need to be installed: the first time you pick one of these radios, HAMCraft downloads the drivers (CHIRP's source code from GitHub, a private copy of Python and pyserial, about 28 MB), checks each file against a fixed fingerprint, and keeps them in its own data folder. If the CHIRP app is installed anyway, that is used instead until the download is done.
 
 **Not yet tried on a real radio.** So far it has only been tested with a simulated one. Read from your radio first and check the channels before sending anything.
 

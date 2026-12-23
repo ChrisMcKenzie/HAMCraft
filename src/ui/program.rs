@@ -107,7 +107,12 @@ impl App {
                     if radio.driver.is_some() {
                         ui.add_space(8.0);
                         ui.separator();
-                        ui.add(egui::Label::new(muted("This radio is programmed with the help of the CHIRP app on this computer. Keep it installed; it doesn't need to be open.")).wrap());
+                        let how = if self.picker.downloaded() {
+                            "This radio is programmed with its driver from the free CHIRP project, which HAMCraft keeps on this computer."
+                        } else {
+                            "This radio is programmed with the help of the CHIRP app on this computer. Keep it installed; it doesn't need to be open."
+                        };
+                        ui.add(egui::Label::new(muted(how)).wrap());
                     }
                 });
             });

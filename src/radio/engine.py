@@ -1,7 +1,9 @@
-# The bridge between HAMCraft and the radio drivers inside an installed copy of
-# the original app. HAMCraft starts this in a separate process with that app's
-# own Python (see engine.rs), sends one request on stdin and reads one JSON
-# object per line from the output. Nothing in the original app is changed.
+# The bridge between HAMCraft and the original app's radio drivers. They come
+# either from an installed copy of the app, run with that app's own Python, or
+# from the app's published source code, which HAMCraft downloads with a Python
+# of its own (see support.rs). HAMCraft starts this in a separate process (see
+# engine.rs), sends one request on stdin and reads one JSON object per line
+# from the output. Nothing in the original app is changed.
 #
 # Events sent back:
 #   {"progress": 0..1, "text": ...}     how far along
@@ -14,8 +16,9 @@ import os
 import sys
 import zlib
 
-APP = sys.argv[1]  # .../Contents
+APP = sys.argv[1]  # an installed app's Contents folder, or a source folder
 DATA = sys.argv[2]  # a folder of ours for the drivers' own files
+SOURCE = os.path.isfile(os.path.join(APP, "chirp", "__init__.py"))
 FRAMEWORKS = os.path.join(APP, "Frameworks")
 
 _out = os.fdopen(os.dup(1), "w", encoding="utf-8")
@@ -99,8 +102,15 @@ class PackedModules:
             return f.read()
 
 
-packed = PackedModules(os.path.join(APP, "MacOS", "chirpwx"))
-sys.meta_path.insert(0, packed)
+if SOURCE:
+    # The source folder, then the extra libraries beside it.
+    sys.path[:0] = [APP] + sys.argv[3:]
+    DRIVERS = os.path.join(APP, "chirp", "drivers")
+    DRIVER_NAMES = ["chirp.drivers." + f[:-3] for f in os.listdir(DRIVERS) if f.endswith(".py") and f != "__init__.py"]
+else:
+    packed = PackedModules(os.path.join(APP, "MacOS", "chirpwx"))
+    sys.meta_path.insert(0, packed)
+    DRIVER_NAMES = [n for n in packed.table if n.startswith("chirp.drivers.") and n.count(".") == 2]
 builtins._ = lambda text: text
 builtins.ngettext = lambda one, many, n: one if n == 1 else many
 
@@ -119,14 +129,13 @@ from chirp import chirp_common, directory, errors, import_logic, util  # noqa: F
 
 def load_drivers():
     broken = []
-    for name in sorted(packed.table):
-        if name.startswith("chirp.drivers.") and name.count(".") == 2:
-            if name.endswith((".fake", ".template", ".generic_csv")):
-                continue
-            try:
-                __import__(name)
-            except Exception as e:
-                broken.append("%s: %s" % (name, e))
+    for name in sorted(DRIVER_NAMES):
+        if name.endswith((".fake", ".template", ".generic_csv")):
+            continue
+        try:
+            __import__(name)
+        except Exception as e:
+            broken.append("%s: %s" % (name, e))
     return broken
 
 

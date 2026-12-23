@@ -9,6 +9,8 @@ enum Radios {
     Ready(Vec<engine::Entry>),
     /// Only the built-in ones, and why.
     Few(String),
+    /// Getting the drivers: how far, and what.
+    Fetching(f32, String),
 }
 
 pub struct Picker {
@@ -61,6 +63,15 @@ impl Picker {
         matches!(self.radios, Radios::Loading)
     }
 
+    pub fn fetching(&mut self, part: f32, text: String) {
+        self.radios = Radios::Fetching(part, text);
+    }
+
+    /// Whether the drivers in use are HAMCraft's own download.
+    pub fn downloaded(&self) -> bool {
+        self.app.as_deref().is_some_and(radio::support::is_support)
+    }
+
     pub fn app(&self) -> Option<PathBuf> {
         self.app.clone()
     }
@@ -77,7 +88,15 @@ impl App {
     /// Ask the original app, if it's here, which radios it knows.
     pub(super) fn load_radios(&mut self, ctx: &egui::Context) {
         let Some(app) = self.picker.app.clone() else {
-            self.on_radios(Err("Hundreds of other radios can be programmed when the free CHIRP app is on this computer too.".into()));
+            let why = if radio::support::available() {
+                format!(
+                    "The other radios need their drivers from the free CHIRP project. HAMCraft gets them once, about {} MB, and keeps them.",
+                    radio::support::download_mb()
+                )
+            } else {
+                "Hundreds of other radios can be programmed when the free CHIRP app is on this computer too.".into()
+            };
+            self.on_radios(Err(why));
             return;
         };
         self.picker.radios = Radios::Loading;
@@ -104,12 +123,37 @@ impl App {
         }
     }
 
+    fn start_fetch(&mut self, ctx: &egui::Context) {
+        self.picker.radios = Radios::Fetching(0.0, "Starting…".into());
+        let (tx, ctx) = (self.tx.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            let (tx2, ctx2) = (tx.clone(), ctx.clone());
+            let res = radio::support::download(&mut move |part, text| {
+                let _ = tx2.send(JobMsg::Fetching(part, text.to_string()));
+                ctx2.request_repaint();
+            });
+            let _ = tx.send(JobMsg::Fetched(res));
+            ctx.request_repaint();
+        });
+    }
+
+    pub(super) fn on_fetched(&mut self, ctx: &egui::Context, res: Result<PathBuf, String>) {
+        match res {
+            Ok(dir) => {
+                self.picker.app = Some(dir);
+                self.picker.save(self.model);
+                self.load_radios(ctx);
+            }
+            Err(why) => self.picker.radios = Radios::Few(why),
+        }
+    }
+
     pub(super) fn picker_window(&mut self, ctx: &egui::Context) {
         if !self.picker.open {
             return;
         }
         let mut chosen: Option<&'static Model> = None;
-        let mut find = false;
+        let mut fetch = false;
         let p = &mut self.picker;
         let modal = modal(ctx, "picker").show(ctx, |ui| {
             ui.set_width(520.0);
@@ -127,6 +171,7 @@ impl App {
             let total = built_in.len() + others.len();
             ui.label(muted(match (&p.radios, total) {
                 (Radios::Loading, _) => "Looking up the other radios…".to_string(),
+                (Radios::Fetching(..), _) => "Getting the drivers for the other radios…".to_string(),
                 (_, 0) => "No radio matches. Try only the number, like \"60\".".to_string(),
                 (_, 1) => "1 radio".to_string(),
                 (_, n) => format!("{n} radios"),
@@ -140,10 +185,19 @@ impl App {
                     }
                 }
             });
-            if let Radios::Few(why) = &p.radios {
-                ui.separator();
-                ui.add(egui::Label::new(RichText::new(why).color(pal().warn)).wrap());
-                find = ui.button("It is installed, find it…").clicked();
+            match &p.radios {
+                Radios::Few(why) => {
+                    ui.separator();
+                    ui.add(egui::Label::new(muted(why.as_str())).wrap());
+                    if radio::support::available() {
+                        fetch = primary_button(ui, &format!("Get all other radios ({} MB)", radio::support::download_mb())).clicked();
+                    }
+                }
+                Radios::Fetching(part, text) => {
+                    ui.separator();
+                    ui.add(egui::ProgressBar::new(*part).fill(pal().fill).text(RichText::new(text.as_str()).color(Color32::WHITE)));
+                }
+                _ => {}
             }
             ui.add_space(6.0);
             ui.button("Cancel").clicked()
@@ -156,10 +210,8 @@ impl App {
             self.picker.open = false;
             self.picker.save(m);
         }
-        if find && let Some(path) = rfd::FileDialog::new().set_title("Choose the CHIRP app").set_directory("/Applications").pick_file() {
-            self.picker.app = engine::find_app(Some(&path));
-            self.load_radios(ctx);
-            self.picker.save(self.model);
+        if fetch {
+            self.start_fetch(ctx);
         }
     }
 }

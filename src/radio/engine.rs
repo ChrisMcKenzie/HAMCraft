@@ -1,7 +1,9 @@
-//! All the other radios. An installed copy of the original app carries a driver
-//! for each of them; this runs those drivers in a separate, windowless process
-//! (this same program, started with `--engine`) and talks to it in JSON lines.
-//! The script on the other side is engine.py.
+//! All the other radios. The original app's drivers run in a separate,
+//! windowless process, and this talks to it in JSON lines; the script on the
+//! other side is engine.py. The drivers come from HAMCraft's own download
+//! (support.rs, run with the Python fetched with them) or, failing that, from
+//! an installed copy of the app (this same program, started with `--engine`,
+//! runs them with that app's Python).
 
 use super::{Ask, Driver, Model, Progress, ReadResult, Source, WriteResult};
 use crate::model::Memory;
@@ -10,7 +12,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 
-const SCRIPT: &str = include_str!("engine.py");
+pub(super) const SCRIPT: &str = include_str!("engine.py");
 
 /// One line of the radio picker.
 #[derive(Clone)]
@@ -27,9 +29,16 @@ fn usable(app: &Path) -> bool {
     app.join("Contents/MacOS/chirpwx").is_file() && app.join("Contents/Frameworks/Python").exists()
 }
 
-/// Where the original app is, if it's on this computer.
+/// Where the drivers are: HAMCraft's own download first, then an installed app.
 pub fn find_app(chosen: Option<&Path>) -> Option<PathBuf> {
-    let mut places: Vec<PathBuf> = chosen.map(Path::to_path_buf).into_iter().collect();
+    if let Some(dir) = super::support::installed() {
+        return Some(dir);
+    }
+    // For checking how HAMCraft behaves on a Mac without the CHIRP app.
+    if std::env::var_os("HAMCRAFT_IGNORE_CHIRP_APP").is_some() {
+        return None;
+    }
+    let mut places: Vec<PathBuf> = chosen.filter(|p| !super::support::is_support(p)).map(Path::to_path_buf).into_iter().collect();
     places.push("/Applications/CHIRP.app".into());
     if let Some(home) = dirs::home_dir() {
         places.push(home.join("Applications/CHIRP.app"));
@@ -105,6 +114,14 @@ fn run(app: &Path, request: Value, progress: Progress, ask: Ask, copy: &mut Opti
     let contents = app.join("Contents");
     let frameworks = contents.join("Frameworks");
     let start = || -> std::io::Result<Child> {
+        if super::support::is_support(app) {
+            return super::support::command(app)
+                .current_dir(&data)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(std::fs::File::create(data.join("last run.txt")).map_or(Stdio::null(), Stdio::from))
+                .spawn();
+        }
         let mut cmd = Command::new(helper_program()?);
         for (key, _) in std::env::vars_os() {
             if key.to_string_lossy().starts_with("PYTHON") {
@@ -321,8 +338,9 @@ pub fn write(app: &Path, model: &Model, driver: &Driver, port: &str, source: &So
     })
 }
 
-/// These need the original app installed, and the program built first:
-/// `cargo build && cargo test -- --ignored engine`
+/// These need the drivers (downloaded or an installed app), and the program
+/// built first: `cargo build && cargo test -- --ignored engine`. They run with
+/// every source of drivers that is on this computer.
 #[cfg(all(test, unix))]
 mod tests {
     use super::super::link::Link;
@@ -331,8 +349,11 @@ mod tests {
     use std::io::Read;
     use std::time::Duration;
 
-    fn app() -> PathBuf {
-        find_app(None).expect("the original app is needed for this test")
+    fn sources() -> Vec<PathBuf> {
+        let mut all: Vec<PathBuf> = super::super::support::installed().into_iter().collect();
+        all.extend(["/Applications/CHIRP.app"].map(PathBuf::from).into_iter().filter(|p| usable(p)));
+        assert!(!all.is_empty(), "no radio drivers on this computer");
+        all
     }
 
     fn sample() -> Vec<Memory> {
@@ -347,7 +368,13 @@ mod tests {
     #[test]
     #[ignore = "needs the original app"]
     fn engine_lists_every_radio() {
-        let all = list(&app()).unwrap();
+        for app in sources() {
+            lists_every_radio(&app);
+        }
+    }
+
+    fn lists_every_radio(app: &Path) {
+        let all = list(app).unwrap();
         assert!(all.len() > 500, "{}", all.len());
         for e in &all {
             let m = model(e);
@@ -364,6 +391,12 @@ mod tests {
     #[test]
     #[ignore = "needs the original app"]
     fn engine_talks_through_a_cable() {
+        for app in sources() {
+            talks_through_a_cable(&app);
+        }
+    }
+
+    fn talks_through_a_cable(app: &Path) {
         let (mut ours, theirs) = serialport::TTYPort::pair().unwrap();
         let port = serialport::SerialPort::name(&theirs).unwrap();
         serialport::SerialPort::set_timeout(&mut ours, Duration::from_millis(5)).unwrap();
@@ -386,24 +419,24 @@ mod tests {
         let m = build("Test UV-5R", "Baofeng_UV-5R", false, &features);
         let d = m.driver.as_ref().unwrap();
         let mut asked = 0;
-        let before = read(&app(), m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
+        let before = read(app, m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
         assert_eq!(before.channels.len(), 3);
-        let sent = write(&app(), m, d, &port, &Source::Channels(sample()), &mut |_, _| {}, &mut |_, _| {
+        let sent = write(app, m, d, &port, &Source::Channels(sample()), &mut |_, _| {}, &mut |_, _| {
             asked += 1;
             true
         })
         .unwrap();
         assert_eq!((sent.written, sent.notes.len()), (3, 0), "{:?}", sent.notes);
         assert!(asked > 0);
-        let after = read(&app(), m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
+        let after = read(app, m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
         for (got, want) in after.channels.iter().zip(sample()) {
             assert_eq!((&got.name, got.freq, got.tx_freq(), &got.tmode, &got.mode), (&want.name, want.freq, want.tx_freq(), &want.tmode, &want.mode));
         }
-        let back = write(&app(), m, d, &port, &Source::SafetyCopy(sent.backup.unwrap()), &mut |_, _| {}, &mut |_, _| true).unwrap();
+        let back = write(app, m, d, &port, &Source::SafetyCopy(sent.backup.unwrap()), &mut |_, _| {}, &mut |_, _| true).unwrap();
         assert_eq!(back.written, 3);
-        let again = read(&app(), m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
+        let again = read(app, m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
         assert_eq!(again.channels, before.channels);
         // Saying no stops before anything is sent.
-        assert!(write(&app(), m, d, &port, &Source::Channels(sample()), &mut |_, _| {}, &mut |_, _| false).is_err());
+        assert!(write(app, m, d, &port, &Source::Channels(sample()), &mut |_, _| {}, &mut |_, _| false).is_err());
     }
 }

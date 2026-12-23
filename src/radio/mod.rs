@@ -3,6 +3,7 @@
 
 pub mod engine;
 pub mod link;
+pub mod support;
 mod practice;
 mod uv5r;
 
@@ -271,7 +272,7 @@ pub struct Target {
     pub app: Option<PathBuf>,
 }
 
-const NO_APP: &str = "This radio needs the CHIRP app on this computer. Install it, or point to it on this page.";
+const NO_APP: &str = "This radio needs its driver first. Press \"Change…\" beside the radio's name and get the drivers there.";
 
 fn open(model: &'static Model, port: &str) -> Result<Box<dyn link::Link>, String> {
     if port == link::PRACTICE_PORT {
