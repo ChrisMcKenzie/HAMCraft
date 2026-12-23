@@ -442,8 +442,8 @@ impl App {
                 }
                 "ask" => {
                     let (reply, _) = std::sync::mpsc::channel();
-                    let text = "Switch the radio off and on again. Check that the cable is still firmly in place.";
-                    self.prog.asking = Some(("Get the radio ready to receive".into(), text.into(), reply));
+                    let text = "Your channels are ready, but the radio isn't listening yet. Nothing has been sent, so it is unchanged. Leave the cable in, switch the radio off and on again, then continue.";
+                    self.prog.asking = Some(("Switch the radio off and on".into(), text.into(), reply));
                 }
                 _ => self.start_write(ctx, radio::Source::Channels(self.memories())),
             }

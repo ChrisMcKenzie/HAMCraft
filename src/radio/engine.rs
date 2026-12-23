@@ -400,13 +400,19 @@ mod tests {
         let (mut ours, theirs) = serialport::TTYPort::pair().unwrap();
         let port = serialport::SerialPort::name(&theirs).unwrap();
         serialport::SerialPort::set_timeout(&mut ours, Duration::from_millis(5)).unwrap();
+        // While deaf, the radio ignores everything, like a radio that needs
+        // switching off and on before it listens again.
+        let deaf = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let deaf_radio = deaf.clone();
         std::thread::spawn(move || {
             let _keep = theirs;
             let mut radio = PracticeRadio::new_seeded(&super::super::MODELS[0]);
             radio.set_timeout(Duration::ZERO);
             let mut buf = [0u8; 256];
             loop {
-                if let Ok(n) = ours.read(&mut buf) {
+                if let Ok(n) = ours.read(&mut buf)
+                    && !deaf_radio.load(std::sync::atomic::Ordering::SeqCst)
+                {
                     radio.write(&buf[..n]).unwrap();
                 }
                 let out = radio.read(4096).unwrap();
@@ -437,5 +443,33 @@ mod tests {
         assert_eq!(back.written, 3);
         let again = read(app, m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
         assert_eq!(again.channels, before.channels);
+
+        // A radio that stops listening after the copy: nothing is sent, and
+        // HAMCraft asks for it to be switched off and on, then sends.
+        use std::sync::atomic::Ordering::SeqCst;
+        let asked = std::cell::Cell::new(0);
+        let sent = write(
+            app,
+            m,
+            d,
+            &port,
+            &Source::Channels(sample()),
+            &mut |_, text| {
+                if text.starts_with("Preparing") {
+                    deaf.store(true, SeqCst);
+                }
+            },
+            &mut |title, _| {
+                if title.starts_with("Switch the radio off") {
+                    asked.set(asked.get() + 1);
+                    deaf.store(false, SeqCst);
+                }
+                true
+            },
+        )
+        .unwrap();
+        assert_eq!((asked.get(), sent.written), (1, 3));
+        let last = read(app, m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
+        assert_eq!(last.channels, after.channels);
     }
 }

@@ -117,6 +117,7 @@ builtins.ngettext = lambda one, many, n: one if n == 1 else many
 import json
 import logging
 import re
+import time
 
 logging.basicConfig(level=logging.ERROR, stream=sys.stderr)
 
@@ -543,23 +544,48 @@ def send_back(radio, port):
     prompts = radio.get_prompts()
     if prompts.pre_upload and re.search(r"\bpress", prompts.pre_upload, re.I):
         ask("Get the radio ready to receive", prompts.pre_upload)
-    pipe = open_cable(port, radio)
-    try:
-        # Some drivers settle on another speed while reading.
-        speed = getattr(radio.pipe, "baudrate", None) if radio.pipe else None
-        radio.set_pipe(pipe)
-        pipe.baudrate = speed or radio.BAUD_RATE
-        radio.status_fn = reporter(0.55, 0.45)
-        emit(progress=0.55, text="Sending to the radio. Don't touch the cable")
+    # Some drivers settle on another speed while reading.
+    speed = (getattr(radio.pipe, "baudrate", None) if radio.pipe else None) or radio.BAUD_RATE
+    tries = 0
+    while True:
+        tries += 1
+        sent = [False]  # becomes true once the radio has taken a block
+        report = reporter(0.55, 0.45)
+
+        def status(st):
+            sent[0] = sent[0] or bool(getattr(st, "cur", 0))
+            report(st)
+
+        pipe = open_cable(port, radio)
         try:
+            radio.set_pipe(pipe)
+            pipe.baudrate = speed
+            radio.status_fn = status
+            emit(progress=0.55, text="Sending to the radio. Don't touch the cable")
             radio.sync_out()
+            return
         except Exception as e:
-            raise errors.RadioError(
-                "%s. The radio may now hold only part of the list. Check the cable and send again, or put the safety copy back."
-                % str(e).rstrip(".")
-            )
-    finally:
-        close(pipe)
+            if sent[0]:
+                raise errors.RadioError(
+                    "%s. The radio may now hold only part of the list. Check the cable and send again, or put the safety copy back."
+                    % str(e).rstrip(".")
+                )
+            why = e
+        finally:
+            close(pipe)
+        # Nothing was sent: the radio didn't take the first block. Some radios
+        # (the UV-5R Mini, UV-17 and others) only listen again once they have
+        # been switched off and on. Try once more by ourselves, then ask.
+        logging.getLogger("send").info("attempt %d, nothing sent: %s", tries, why)
+        if tries == 1:
+            emit(progress=0.55, text="Waiting for the radio")
+            time.sleep(2)
+            continue
+        ask(
+            "Switch the radio off and on",
+            "Your channels are ready, but the radio isn't listening yet. Nothing has been sent, so it is unchanged. "
+            "Leave the cable in, switch the radio off and on again, then continue.",
+        )
 
 
 def write(request):
