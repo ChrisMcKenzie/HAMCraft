@@ -211,7 +211,13 @@ def open_cable(port, cls):
         return getattr(fake, port[5:])()
     import serial
 
-    pipe = serial.Serial(baudrate=cls.BAUD_RATE, rtscts=cls.HARDWARE_FLOW, timeout=0.25, write_timeout=2)
+    class Cable(serial.Serial):
+        # Many drivers (the UV-5R Mini, UV-17, UV-K5 and others) note each step
+        # with pipe.log(); the original's cable keeps those notes in a trace file.
+        def log(self, message):
+            logging.getLogger("cable").debug("%s", message)
+
+    pipe = Cable(baudrate=cls.BAUD_RATE, rtscts=cls.HARDWARE_FLOW, timeout=0.25, write_timeout=2)
     pipe.rts = cls.WANTS_RTS
     pipe.dtr = cls.WANTS_DTR
     pipe.port = port
