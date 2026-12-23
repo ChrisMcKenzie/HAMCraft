@@ -418,16 +418,17 @@ mod tests {
         let features = json!({"first": 0, "last": 127, "powers": [["High", "4W"], ["Low", "1W"]]});
         let m = build("Test UV-5R", "Baofeng_UV-5R", false, &features);
         let d = m.driver.as_ref().unwrap();
-        let mut asked = 0;
         let before = read(app, m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
         assert_eq!(before.channels.len(), 3);
-        let sent = write(app, m, d, &port, &Source::Channels(sample()), &mut |_, _| {}, &mut |_, _| {
-            asked += 1;
+        // The driver's own notes come before anything starts; nothing waits
+        // between the safety copy and the send.
+        let copied = std::cell::Cell::new(false);
+        let sent = write(app, m, d, &port, &Source::Channels(sample()), &mut |part, _| copied.set(copied.get() || part > 0.0), &mut |title, text| {
+            assert!(!copied.get(),"asked to continue between copying and sending: {title}: {text}");
             true
         })
         .unwrap();
         assert_eq!((sent.written, sent.notes.len()), (3, 0), "{:?}", sent.notes);
-        assert!(asked > 0);
         let after = read(app, m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
         for (got, want) in after.channels.iter().zip(sample()) {
             assert_eq!((&got.name, got.freq, got.tx_freq(), &got.tmode, &got.mode), (&want.name, want.freq, want.tx_freq(), &want.tmode, &want.mode));
@@ -436,7 +437,5 @@ mod tests {
         assert_eq!(back.written, 3);
         let again = read(app, m, d, &port, &mut |_, _| {}, &mut |_, _| true).unwrap();
         assert_eq!(again.channels, before.channels);
-        // Saying no stops before anything is sent.
-        assert!(write(app, m, d, &port, &Source::Channels(sample()), &mut |_, _| {}, &mut |_, _| false).is_err());
     }
 }

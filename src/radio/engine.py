@@ -116,6 +116,7 @@ builtins.ngettext = lambda one, many, n: one if n == 1 else many
 
 import json
 import logging
+import re
 
 logging.basicConfig(level=logging.ERROR, stream=sys.stderr)
 
@@ -536,11 +537,12 @@ def read(request):
 
 def send_back(radio, port):
     """Copy a changed image into the radio."""
+    # Straight on from the copy, so nothing is touched in between. Only radios
+    # that must be set to receive with a key on the radio (Yaesu clone mode and
+    # the like; their driver says which key to press) wait for that.
     prompts = radio.get_prompts()
-    ask(
-        "Get the radio ready to receive",
-        prompts.pre_upload or "Switch the radio off and on again. Check that the cable is still firmly in place.",
-    )
+    if prompts.pre_upload and re.search(r"\bpress", prompts.pre_upload, re.I):
+        ask("Get the radio ready to receive", prompts.pre_upload)
     pipe = open_cable(port, radio)
     try:
         # Some drivers settle on another speed while reading.
